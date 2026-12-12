@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#172d27">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ganesh Expenses">
+<link rel="manifest" href="manifest.webmanifest">
+
+<title>Ganesh Expenses</title>
+<style>
+:root{--bg:#0d1714;--panel:#17251f;--panel2:#20332b;--text:#f2f7f3;--muted:#a9bbb0;--green:#8ed4a7;--red:#ff9c91}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px system-ui,-apple-system,Arial}
+header{padding:24px 18px 18px;background:#172d27;border-bottom:1px solid #345044}
+h1{margin:0;font-size:25px}header p{margin:5px 0 0;color:#c3d6ca;font-size:13px}
+main{max-width:650px;margin:auto;padding:15px; padding-bottom:40px}
+nav{display:flex;gap:7px;overflow:auto;margin-bottom:15px}
+nav button{white-space:nowrap;background:var(--panel2);color:var(--text);border:0;border-radius:12px;padding:11px 14px}
+nav button.active,.primary{background:var(--green);color:#102019;font-weight:700}
+.card{background:var(--panel);border:1px solid #2a4035;border-radius:16px;padding:15px;margin:12px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{background:var(--panel2);border-radius:13px;padding:13px}.metric small{color:var(--muted);display:block}.metric strong{font-size:22px;display:block;margin-top:4px}
+h2{font-size:18px;margin:4px 0 13px}label{display:block;color:var(--muted);font-size:13px;margin:11px 0 5px}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #40574b;background:#0f1b16;color:var(--text);font:inherit}
+button{cursor:pointer;font:inherit}.primary,.secondary,.danger{border:0;border-radius:11px;padding:12px 15px;margin-top:13px;width:100%}
+.secondary{background:#2b4035;color:var(--text)}.danger{background:#512c2a;color:#ffe0dc}
+.entry{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #2c4035}.entry:last-child{border:0}
+.muted{color:var(--muted);font-size:13px}.pos{color:var(--green)}.neg{color:var(--red)}
+.hidden{display:none}.empty{color:var(--muted);font-size:14px;padding:8px 0}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:18px}
+</style>
+</head>
+<body>
+<header><h1>Ganesh Expenses</h1><p>My Work • My Salary • My Hisab</p></header>
+<main>
+<nav>
+<button class="active" data-tab="home">Overview</button>
+<button data-tab="attendance">Attendance</button>
+<button data-tab="money">Advance & Kharcha</button>
+<button data-tab="report">Report</button>
+</nav>
+<section id="home" class="tab">
+ <div class="card"><h2>Monthly overview</h2>
+ <label>Month</label><input id="month" type="month">
+ <label>Monthly fixed salary (₹)</label><input id="salary" type="number" min="0" placeholder="15000">
+ </div>
+ <div class="grid">
+  <div class="metric"><small>Present / Extra duty</small><strong id="presentCount">0</strong></div>
+  <div class="metric"><small>Extra duty</small><strong id="extraCount">0</strong></div>
+  <div class="metric"><small>Advance received</small><strong id="advanceTotal">₹0</strong></div>
+  <div class="metric"><small>Total expenses</small><strong id="expenseTotal">₹0</strong></div>
+ </div>
+ <div class="card"><h2>Estimated balance</h2><strong style="font-size:28px" id="balance">₹0</strong><p class="muted">Salary minus recorded advance and expenses. Actual payable salary may differ based on duty rules.</p></div>
+</section>
+<section id="attendance" class="tab hidden">
+ <div class="card"><h2>Daily attendance</h2>
+ <label>Date</label><input id="attDate" type="date">
+ <label>Status</label><select id="attStatus"><option>Present</option><option>Absent</option><option>Weekly Off</option><option>Extra Duty</option></select>
+ <label>Duty hours</label><input id="attHours" type="number" min="0" value="10">
+ <button class="primary" id="saveAtt">Save attendance</button></div>
+ <div class="card"><h2>Attendance history</h2><div id="attList" class="empty">No entries yet.</div></div>
+</section>
+<section id="money" class="tab hidden">
+ <div class="card"><h2>Record advance or expense</h2>
+ <label>Entry type</label><select id="moneyType"><option>Advance</option><option>Expense</option></select>
+ <label>Date</label><input id="moneyDate" type="date">
+ <label>Amount (₹)</label><input id="moneyAmount" type="number" min="1" placeholder="Enter amount">
+ <label>Details</label><input id="moneyNote" placeholder="Petrol, food, malik advance...">
+ <button class="primary" id="saveMoney">Save entry</button></div>
+ <div class="card"><h2>Transaction history</h2><div id="moneyList" class="empty">No entries yet.</div></div>
+</section>
+<section id="report" class="tab hidden">
+ <div class="card"><h2>Monthly report</h2><div id="reportBody"></div><button class="secondary" id="copyReport">Copy report</button></div>
+ <div class="card"><h2>Backup</h2><p class="muted">Phone reset ya app data clear hone par entries mit sakti hain. Apna backup file mein export karte rahein.</p><button class="secondary" id="export">Download backup</button><label>Restore backup file</label><input id="restore" type="file" accept="application/json"></div>
+ <button class="danger" id="clearAll">Delete all app data</button>
+</section>
+<footer>Data is stored locally in this browser on this phone. Keep a backup regularly.<br>If buttons do not respond in a file preview, open this file using Google Chrome.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const today=new Date().toISOString().slice(0,10);
+const monthNow=today.slice(0,7);
+let data=JSON.parse(localStorage.getItem('ganeshExpensesV1')||'{"attendance":[],"transactions":[],"salary":15000,"month":""}');
+$('month').value=data.month||monthNow;$('salary').value=data.salary||15000;
+$('attDate').value=today;$('moneyDate').value=today;
+function save(){data.month=$('month').value;data.salary=Number($('salary').value||0);localStorage.setItem('ganeshExpensesV1',JSON.stringify(data));render()}
+function rupee(n){return '₹'+Number(n||0).toLocaleString('en-IN')}
+function inMonth(d){return d&&d.slice(0,7)===$('month').value}
+function render(){
+ const a=data.attendance.filter(x=>inMonth(x.date)),t=data.transactions.filter(x=>inMonth(x.date));
+ const advances=t.filter(x=>x.type==='Advance').reduce((s,x)=>s+x.amount,0),expenses=t.filter(x=>x.type==='Expense').reduce((s,x)=>s+x.amount,0);
+ $('presentCount').textContent=a.filter(x=>['Present','Extra Duty'].includes(x.status)).length;
+ $('extraCount').textContent=a.filter(x=>x.status==='Extra Duty').length;
+ $('advanceTotal').textContent=rupee(advances);$('expenseTotal').textContent=rupee(expenses);
+ $('balance').textContent=rupee(Number($('salary').value||0)-advances-expenses);
+ $('attList').innerHTML=a.length?a.slice().reverse().map(x=>`<div class="entry"><div><b>${x.date}</b><div class="muted">${x.hours} hours</div></div><b>${x.status}</b></div>`).join(''):'<div class="empty">No entries yet.</div>';
+ $('moneyList').innerHTML=t.length?t.slice().reverse().map(x=>`<div class="entry"><div><b>${escapeHtml(x.note||x.type)}</b><div class="muted">${x.date} · ${x.type}</div></div><b class="${x.type==='Advance'?'pos':'neg'}">${x.type==='Advance'?'+':'−'}${rupee(x.amount)}</b></div>`).join(''):'<div class="empty">No entries yet.</div>';
+ const present=a.filter(x=>['Present','Extra Duty'].includes(x.status)).length,absent=a.filter(x=>x.status==='Absent').length,off=a.filter(x=>x.status==='Weekly Off').length,extra=a.filter(x=>x.status==='Extra Duty').length;
+ $('reportBody').innerHTML=`<p>Month: <b>${$('month').value}</b></p><p>Salary: <b>${rupee($('salary').value)}</b></p><p>Present days: <b>${present}</b></p><p>Absent days: <b>${absent}</b></p><p>Weekly offs: <b>${off}</b></p><p>Extra duty days: <b>${extra}</b></p><p>Advance: <b>${rupee(advances)}</b></p><p>Expenses: <b>${rupee(expenses)}</b></p><p>Estimated balance: <b>${rupee(Number($('salary').value||0)-advances-expenses)}</b></p>`;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.tab').forEach(x=>x.classList.add('hidden'));$(b.dataset.tab).classList.remove('hidden');render()});
+$('saveAtt').onclick=()=>{if(!$('attDate').value)return alert('Date select karo');data.attendance=data.attendance.filter(x=>x.date!==$('attDate').value);data.attendance.push({date:$('attDate').value,status:$('attStatus').value,hours:Number($('attHours').value||0)});save();alert('Attendance saved')};
+$('saveMoney').onclick=()=>{let amount=Number($('moneyAmount').value);if(!amount||amount<1)return alert('Sahi amount enter karo');data.transactions.push({date:$('moneyDate').value,type:$('moneyType').value,amount,note:$('moneyNote').value.trim()});$('moneyAmount').value='';$('moneyNote').value='';save();alert('Entry saved')};
+$('month').onchange=save;$('salary').onchange=save;
+$('copyReport').onclick=async()=>{let text='Ganesh Expenses\\n'+$('reportBody').innerText;try{if(navigator.clipboard && window.isSecureContext){await navigator.clipboard.writeText(text);alert('Report copied')}else{let box=document.createElement('textarea');box.value=text;document.body.appendChild(box);box.select();document.execCommand('copy');box.remove();alert('Report copied')}}catch(e){alert(text)}};
+$('export').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ganesh-expenses-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('restore').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;let d=JSON.parse(await f.text());if(!Array.isArray(d.attendance)||!Array.isArray(d.transactions))throw Error();data=d;save();alert('Backup restored')}catch(_){alert('Invalid backup file')}};
+$('clearAll').onclick=()=>{if(confirm('Saara data permanently delete karna hai?')){data={attendance:[],transactions:[],salary:15000,month:monthNow};save();$('salary').value=15000}};
+render();
+</script>
+<script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {})); }</script>
+</body></html>
